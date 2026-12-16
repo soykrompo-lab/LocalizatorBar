@@ -2,23 +2,28 @@ package com.localizatorbar;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 /**
- * Se encarga de ESCANEAR a los jugadores cercanos y DIBUJARLOS
- * (radar circular, radar cuadrado o barra direccional).
+ * Escanea jugadores cercanos y dibuja el radar o la barra direccional
+ * mostrando la cara de la skin del jugador (compatible con SkinsRestorer).
  */
 public final class HudRenderer {
 
     private HudRenderer() {
     }
 
-    public record Objetivo(String nombre, double relGrados, double horizontal, double distancia) {
+    public record Objetivo(String nombre, double relGrados, double horizontal, double distancia, PlayerSkin skin) {
     }
 
     // ------------------------------------------------------------------
@@ -46,7 +51,12 @@ public final class HudRenderer {
             double yawObjetivo = Math.toDegrees(Math.atan2(-dx, dz));
             double relativo = Mth.wrapDegrees(yawObjetivo - yo.getYRot());
 
-            lista.add(new Objetivo(otro.getName().getString(), relativo, Math.hypot(dx, dz), distancia));
+            // Obtiene la skin cargada actualmente en el cliente (incluye las aplicadas por SkinsRestorer)
+            PlayerSkin skin = (otro instanceof AbstractClientPlayer acp)
+                    ? acp.getSkin()
+                    : DefaultPlayerSkin.get(otro.getUUID());
+
+            lista.add(new Objetivo(otro.getName().getString(), relativo, Math.hypot(dx, dz), distancia, skin));
         }
         lista.sort(Comparator.comparingDouble(Objetivo::distancia));
         return lista;
@@ -86,9 +96,12 @@ public final class HudRenderer {
 
         List<Objetivo> objetivos = escanear(mc, cfg);
         if (vistaPrevia && objetivos.isEmpty()) {
+            PlayerSkin skinPropia = (mc.player != null)
+                    ? mc.player.getSkin()
+                    : DefaultPlayerSkin.get(UUID.randomUUID());
             objetivos = List.of(
-                    new Objetivo("Steve", 30, Math.min(20, cfg.radio * 0.9), 24),
-                    new Objetivo("Alex", -120, Math.min(45, cfg.radio * 0.9), 52));
+                    new Objetivo("Steve", 30, Math.min(20, cfg.radio * 0.9), 24, skinPropia),
+                    new Objetivo("Alex", -120, Math.min(45, cfg.radio * 0.9), 52, DefaultPlayerSkin.get(new UUID(0L, 1L))));
         }
 
         if (cfg.modo == LocalizatorConfig.Modo.BARRA) {
@@ -141,6 +154,10 @@ public final class HudRenderer {
         }
     }
 
+    /**
+     * Barra direccional: muestra la cara frontal de la skin de cada jugador
+     * en lugar de una línea vertical.
+     */
     private static void dibujarBarra(GuiGraphicsExtractor g, Minecraft mc, LocalizatorConfig cfg,
                                      int[] r, List<Objetivo> objetivos, int anchoPantalla, int altoPantalla) {
         int x = r[0], y = r[1], w = r[2], h = r[3];
@@ -150,14 +167,25 @@ public final class HudRenderer {
         g.outline(x, y, w, h, cfg.colorBorde);
         g.fill(cx, y, cx + 1, y + h, atenuar(cfg.colorBorde));
 
+        // Tamaño cuadrado de la cara adaptado a la altura de la barra (mínimo 8px)
+        int tamCara = Math.max(8, h - 2);
+
         int indice = 0;
         for (Objetivo o : objetivos) {
             boolean detras = Math.abs(o.relGrados()) > 90;
             double t = Math.clamp(o.relGrados() / 90.0, -1.0, 1.0);
-            int px = cx + (int) Math.round(t * (w / 2.0 - 2));
-            int color = detras ? atenuar(cfg.colorPuntos) : cfg.colorPuntos;
+            int px = cx + (int) Math.round(t * (w / 2.0 - tamCara / 2.0 - 1));
 
-            g.fill(px - 1, y + 1, px + 2, y + h - 1, color);
+            int caraX = px - tamCara / 2;
+            int caraY = y + (h - tamCara) / 2;
+
+            // Dibuja la parte frontal de la cabeza de la skin (con sombrero/capa exterior)
+            PlayerFaceRenderer.draw(g, o.skin(), caraX, caraY, tamCara);
+
+            // Si está detrás de ti, pone un marco sutil para distinguirlo
+            if (detras) {
+                g.outline(caraX - 1, caraY - 1, tamCara + 2, tamCara + 2, atenuar(cfg.colorBorde));
+            }
 
             if (cfg.mostrarNombres) {
                 String texto = formatear(o);
@@ -203,4 +231,4 @@ public final class HudRenderer {
         }
     }
 }
-
+0
