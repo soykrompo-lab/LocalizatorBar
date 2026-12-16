@@ -3,7 +3,6 @@ package com.localizatorbar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -205,9 +204,9 @@ public final class HudRenderer {
     private static void dibujarCaraSkin(GuiGraphicsExtractor g, PlayerSkin skin, int x, int y, int tamano) {
         Identifier textura = skin.body().texturePath();
         // Capa base de la cara (u=8, v=8, 8x8 en textura 64x64)
-        g.blit(RenderPipelines.GUI_TEXTURED, textura, x, y, 8.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
+        g.blit(textura, x, y, 8.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
         // Capa exterior / sombrero / pelo (u=40, v=8, 8x8 en textura 64x64)
-        g.blit(RenderPipelines.GUI_TEXTURED, textura, x, y, 40.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
+        g.blit(textura, x, y, 40.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
     }
 
     // ------------------------------------------------------------------
@@ -240,4 +239,5 @@ public final class HudRenderer {
         }
     }
 }
+
 
