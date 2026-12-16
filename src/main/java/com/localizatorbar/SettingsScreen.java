@@ -9,7 +9,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 /**
- * Menú de ajustes: visualizador, radio de detección y colores.
+ * Menú de ajustes: visualizador, radio de detección (hasta 10.000m) y colores.
  */
 public class SettingsScreen extends Screen {
 
@@ -32,13 +32,13 @@ public class SettingsScreen extends Screen {
 
     @Override
     protected void init() {
-        final int ancho = 200;
+        LocalizatorConfig cfg = LocalizatorConfig.get();
+        final int ancho = 220;
         final int x = this.width / 2 - ancho / 2;
         final int paso = 22;
         int y = Math.max(22, (this.height - 10 * paso) / 2);
 
         botonActivo = Button.builder(textoActivo(), b -> {
-            LocalizatorConfig cfg = LocalizatorConfig.get();
             cfg.activo = !cfg.activo;
             b.setMessage(textoActivo());
         }).bounds(x, y, ancho, 20).build();
@@ -46,38 +46,39 @@ public class SettingsScreen extends Screen {
         y += paso;
 
         botonModo = Button.builder(textoModo(), b -> {
-            LocalizatorConfig cfg = LocalizatorConfig.get();
             cfg.modo = cfg.modo.siguiente();
             b.setMessage(textoModo());
         }).bounds(x, y, ancho, 20).build();
         addRenderableWidget(botonModo);
         y += paso;
 
-        addRenderableWidget(botonRadioCambio("-50", -50, x, y));
-        addRenderableWidget(botonRadioCambio("-10", -10, x + 32, y));
+        // --- Radio de detección: -1000  -100  [Radio: 1000m]  +100  +1000 ---
+        int g = cfg.pasoRadioGrande;
+        int f = cfg.pasoRadioFino;
+        addRenderableWidget(botonRadioCambio("-" + g, -g, x, y, 36));
+        addRenderableWidget(botonRadioCambio("-" + f, -f, x + 38, y, 32));
         botonRadio = Button.builder(textoRadio(), b -> {
-        }).bounds(x + 64, y, 72, 20).build();
+        }).bounds(x + 72, y, 76, 20).build();
         botonRadio.active = false;
         addRenderableWidget(botonRadio);
-        addRenderableWidget(botonRadioCambio("+10", 10, x + 138, y));
-        addRenderableWidget(botonRadioCambio("+50", 50, x + 170, y));
+        addRenderableWidget(botonRadioCambio("+" + f, f, x + 150, y, 32));
+        addRenderableWidget(botonRadioCambio("+" + g, g, x + 184, y, 36));
         y += paso;
 
         addRenderableWidget(botonColor("Color de fondo", x, y, ancho,
-                () -> LocalizatorConfig.get().colorFondo, v -> LocalizatorConfig.get().colorFondo = v, PALETA_FONDO));
+                () -> cfg.colorFondo, v -> cfg.colorFondo = v, PALETA_FONDO));
         y += paso;
         addRenderableWidget(botonColor("Color del borde", x, y, ancho,
-                () -> LocalizatorConfig.get().colorBorde, v -> LocalizatorConfig.get().colorBorde = v, PALETA_BORDE));
+                () -> cfg.colorBorde, v -> cfg.colorBorde = v, PALETA_BORDE));
         y += paso;
         addRenderableWidget(botonColor("Color de jugadores", x, y, ancho,
-                () -> LocalizatorConfig.get().colorPuntos, v -> LocalizatorConfig.get().colorPuntos = v, PALETA_PUNTOS));
+                () -> cfg.colorPuntos, v -> cfg.colorPuntos = v, PALETA_PUNTOS));
         y += paso;
         addRenderableWidget(botonColor("Color del texto", x, y, ancho,
-                () -> LocalizatorConfig.get().colorTexto, v -> LocalizatorConfig.get().colorTexto = v, PALETA_TEXTO));
+                () -> cfg.colorTexto, v -> cfg.colorTexto = v, PALETA_TEXTO));
         y += paso;
 
         botonNombres = Button.builder(textoNombres(), b -> {
-            LocalizatorConfig cfg = LocalizatorConfig.get();
             cfg.mostrarNombres = !cfg.mostrarNombres;
             b.setMessage(textoNombres());
         }).bounds(x, y, ancho, 20).build();
@@ -94,12 +95,12 @@ public class SettingsScreen extends Screen {
                 .bounds(x, y, ancho, 20).build());
     }
 
-    private Button botonRadioCambio(String texto, int delta, int x, int y) {
+    private Button botonRadioCambio(String texto, int delta, int x, int y, int w) {
         return Button.builder(Component.literal(texto), b -> {
             LocalizatorConfig cfg = LocalizatorConfig.get();
             cfg.radio = Math.clamp(cfg.radio + delta, LocalizatorConfig.RADIO_MIN, LocalizatorConfig.RADIO_MAX);
             botonRadio.setMessage(textoRadio());
-        }).bounds(x, y, 30, 20).build();
+        }).bounds(x, y, w, 20).build();
     }
 
     private Button botonColor(String nombre, int x, int y, int ancho,
