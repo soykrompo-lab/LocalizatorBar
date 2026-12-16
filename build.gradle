@@ -1,0 +1,41 @@
+plugins {
+    // Minecraft 26.x no esta ofuscado: se usa el plugin Loom SIN remapeo.
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+dependencies {
+    // Minecraft (sin "mappings": 26.x usa los nombres oficiales de Mojang)
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+    // Fabric Loader y Fabric API (en Loom sin remapeo se usa "implementation")
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+// Sustituye ${version} dentro de fabric.mod.json
+processResources {
+    inputs.property "version", project.version
+
+    filesMatching("fabric.mod.json") {
+        expand "version": inputs.properties.version
+    }
+}
+
+// Minecraft 26.x requiere Java 25
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}

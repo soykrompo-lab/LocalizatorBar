@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "localizatorbar",
+  "version": "${version}",
+  "name": "LocalizatorBar",
+  "description": "Radar (circular o cuadrado) y barra direccional client-side que muestran a los jugadores cercanos con su nombre y distancia.",
+  "authors": ["LocalizatorBar"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.localizatorbar.LocalizatorBarClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
