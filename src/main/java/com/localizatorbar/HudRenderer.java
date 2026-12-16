@@ -2,9 +2,10 @@ package com.localizatorbar;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -51,7 +52,7 @@ public final class HudRenderer {
             double yawObjetivo = Math.toDegrees(Math.atan2(-dx, dz));
             double relativo = Mth.wrapDegrees(yawObjetivo - yo.getYRot());
 
-            // Obtiene la skin cargada actualmente en el cliente (incluye las aplicadas por SkinsRestorer)
+            // Obtiene la skin cargada actualmente en el cliente (incluye SkinsRestorer)
             PlayerSkin skin = (otro instanceof AbstractClientPlayer acp)
                     ? acp.getSkin()
                     : DefaultPlayerSkin.get(otro.getUUID());
@@ -155,8 +156,7 @@ public final class HudRenderer {
     }
 
     /**
-     * Barra direccional: muestra la cara frontal de la skin de cada jugador
-     * en lugar de una línea vertical.
+     * Barra direccional: dibuja la cara frontal de la skin de cada jugador.
      */
     private static void dibujarBarra(GuiGraphicsExtractor g, Minecraft mc, LocalizatorConfig cfg,
                                      int[] r, List<Objetivo> objetivos, int anchoPantalla, int altoPantalla) {
@@ -167,7 +167,6 @@ public final class HudRenderer {
         g.outline(x, y, w, h, cfg.colorBorde);
         g.fill(cx, y, cx + 1, y + h, atenuar(cfg.colorBorde));
 
-        // Tamaño cuadrado de la cara adaptado a la altura de la barra (mínimo 8px)
         int tamCara = Math.max(8, h - 2);
 
         int indice = 0;
@@ -179,10 +178,8 @@ public final class HudRenderer {
             int caraX = px - tamCara / 2;
             int caraY = y + (h - tamCara) / 2;
 
-            // Dibuja la parte frontal de la cabeza de la skin (con sombrero/capa exterior)
-            PlayerFaceRenderer.draw(g, o.skin(), caraX, caraY, tamCara);
+            dibujarCaraSkin(g, o.skin(), caraX, caraY, tamCara);
 
-            // Si está detrás de ti, pone un marco sutil para distinguirlo
             if (detras) {
                 g.outline(caraX - 1, caraY - 1, tamCara + 2, tamCara + 2, atenuar(cfg.colorBorde));
             }
@@ -199,6 +196,18 @@ public final class HudRenderer {
             }
             indice++;
         }
+    }
+
+    /**
+     * Dibuja la parte frontal de la cabeza de la skin (cara base + capa exterior/sombrero)
+     * escalada al tamaño deseado.
+     */
+    private static void dibujarCaraSkin(GuiGraphicsExtractor g, PlayerSkin skin, int x, int y, int tamano) {
+        Identifier textura = skin.body().texturePath();
+        // Capa base de la cara (u=8, v=8, 8x8 en textura 64x64)
+        g.blit(RenderPipelines.GUI_TEXTURED, textura, x, y, 8.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
+        // Capa exterior / sombrero / pelo (u=40, v=8, 8x8 en textura 64x64)
+        g.blit(RenderPipelines.GUI_TEXTURED, textura, x, y, 40.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
     }
 
     // ------------------------------------------------------------------
