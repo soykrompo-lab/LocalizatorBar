@@ -55,7 +55,7 @@ public class LocalizatorServer implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        PayloadTypeRegistry.playS2C().register(RadarPayload.TYPE, RadarPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RadarPayload.TYPE, RadarPayload.CODEC);
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             contadorTicks++;
