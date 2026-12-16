@@ -55,7 +55,7 @@ public class LocalizatorBarClient implements ClientModInitializer {
             }
         });
 
-        // HUD: se dibuja justo antes del chat (en 26.4 solo recibe GuiGraphicsExtractor).
+        // HUD: se dibuja justo antes del chat.
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(MOD_ID, "radar"),
@@ -64,9 +64,6 @@ public class LocalizatorBarClient implements ClientModInitializer {
                     LocalizatorConfig cfg = LocalizatorConfig.get();
                     if (!cfg.activo || mc.player == null || mc.level == null) {
                         return;
-                    }
-                    if (mc.gui.hud().isHidden()) {
-                        return; // respeta F1 (ocultar interfaz)
                     }
                     if (EditorScreen.abierto) {
                         return; // el editor ya dibuja su propia vista previa
