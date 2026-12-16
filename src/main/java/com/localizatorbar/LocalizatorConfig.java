@@ -8,10 +8,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Configuración persistente del mod.
- * Se guarda como JSON en  .minecraft/config/localizatorbar.json
- */
 public final class LocalizatorConfig {
 
     public enum Modo {
@@ -31,9 +27,6 @@ public final class LocalizatorConfig {
         }
     }
 
-    // ------------------------------------------------------------------
-    // LÍMITES
-    // ------------------------------------------------------------------
     public static final int RADIO_MIN = 10;
     public static final int RADIO_MAX = 10000;
 
@@ -42,49 +35,31 @@ public final class LocalizatorConfig {
 
     public static final int ANCHO_BARRA_MIN = 80;
     public static final int ANCHO_BARRA_MAX = 400;
-    public static final int ALTO_BARRA_MIN = 8;
+    public static final int ALTO_BARRA_MIN = 10;
     public static final int ALTO_BARRA_MAX = 40;
 
-    // ------------------------------------------------------------------
-    // VALORES GUARDADOS
-    // ------------------------------------------------------------------
     public boolean activo = true;
     public Modo modo = Modo.BARRA;
-
-    /** RADIO DE DETECCIÓN en bloques (hasta 10.000). */
     public int radio = 1000;
-
-    /** Saltos de los botones del menú (editable también en el JSON). */
     public int pasoRadioGrande = 1000;
     public int pasoRadioFino = 100;
 
-    /** TAMAÑO DEL RADAR en píxeles. */
     public int tamanoRadar = 80;
+    public int anchoBarra = 220;
+    public int altoBarra = 18;
 
-    /** TAMAÑO DE LA BARRA en píxeles. */
-    public int anchoBarra = 200;
-    public int altoBarra = 16;
-
-    /** Posición del radar. */
-    public int xRadar = 10;
-    public int yRadar = 10;
-
-    /** Posición de la barra (-1 = centrada horizontalmente). */
+    public int xRadar = 12;
+    public int yRadar = 12;
     public int xBarra = -1;
-    public int yBarra = 8;
+    public int yBarra = 10;
 
-    /** Mostrar "Nombre (24m)" junto a cada jugador. */
     public boolean mostrarNombres = true;
 
-    // Colores ARGB
-    public int colorFondo = 0x90000000;
-    public int colorBorde = 0xFFFFFFFF;
+    public int colorFondo = 0xAA0D1117;
+    public int colorBorde = 0xFF34D399;
     public int colorPuntos = 0xFFFF5555;
     public int colorTexto = 0xFFFFFFFF;
 
-    // ------------------------------------------------------------------
-    // CARGA / GUARDADO
-    // ------------------------------------------------------------------
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static LocalizatorConfig instancia = new LocalizatorConfig();
 
@@ -105,7 +80,7 @@ public final class LocalizatorConfig {
                     instancia = leida;
                 }
             } catch (Exception e) {
-                System.err.println("[LocalizatorBar] No se pudo leer la configuración: " + e);
+                System.err.println("[LocalizatorBar] Error leyendo config: " + e);
             }
         }
         instancia.sanear();
@@ -117,31 +92,27 @@ public final class LocalizatorConfig {
         try {
             Files.writeString(archivo(), GSON.toJson(instancia));
         } catch (IOException e) {
-            System.err.println("[LocalizatorBar] No se pudo guardar la configuración: " + e);
+            System.err.println("[LocalizatorBar] Error guardando config: " + e);
         }
     }
 
     public void sanear() {
         if (modo == null) modo = Modo.BARRA;
-        radio = limitar(radio, RADIO_MIN, RADIO_MAX);
+        radio = Math.clamp(radio, RADIO_MIN, RADIO_MAX);
         if (pasoRadioGrande <= 0) pasoRadioGrande = 1000;
         if (pasoRadioFino <= 0) pasoRadioFino = 100;
-        tamanoRadar = limitar(tamanoRadar, TAM_RADAR_MIN, TAM_RADAR_MAX);
-        anchoBarra = limitar(anchoBarra, ANCHO_BARRA_MIN, ANCHO_BARRA_MAX);
-        altoBarra = limitar(altoBarra, ALTO_BARRA_MIN, ALTO_BARRA_MAX);
+        tamanoRadar = Math.clamp(tamanoRadar, TAM_RADAR_MIN, TAM_RADAR_MAX);
+        anchoBarra = Math.clamp(anchoBarra, ANCHO_BARRA_MIN, ANCHO_BARRA_MAX);
+        altoBarra = Math.clamp(altoBarra, ALTO_BARRA_MIN, ALTO_BARRA_MAX);
     }
 
     public void restablecerDiseno() {
         tamanoRadar = 80;
-        anchoBarra = 200;
-        altoBarra = 16;
-        xRadar = 10;
-        yRadar = 10;
+        anchoBarra = 220;
+        altoBarra = 18;
+        xRadar = 12;
+        yRadar = 12;
         xBarra = -1;
-        yBarra = 8;
-    }
-
-    private static int limitar(int valor, int min, int max) {
-        return Math.max(min, Math.min(max, valor));
+        yBarra = 10;
     }
 }
