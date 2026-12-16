@@ -3,6 +3,7 @@ package com.localizatorbar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
@@ -12,7 +13,9 @@ import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class HudRenderer {
@@ -29,29 +32,60 @@ public final class HudRenderer {
             return lista;
         }
         Player yo = mc.player;
+        Map<UUID, Objetivo> detectados = new HashMap<>();
 
         for (Player otro : mc.level.players()) {
-            if (otro == yo) {
-                continue;
-            }
+            if (otro == yo) continue;
             double distancia = yo.distanceTo(otro);
-            if (distancia > cfg.radio) {
-                continue;
-            }
+            if (distancia > cfg.radio) continue;
+
             double dx = otro.getX() - yo.getX();
             double dz = otro.getZ() - yo.getZ();
-
             double yawObjetivo = Math.toDegrees(Math.atan2(-dx, dz));
             double relativo = Mth.wrapDegrees(yawObjetivo - yo.getYRot());
 
             PlayerSkin skin = (otro instanceof AbstractClientPlayer acp)
                     ? acp.getSkin()
-                    : DefaultPlayerSkin.get(otro.getUUID());
+                    : resolverSkinTab(mc, otro.getUUID());
 
-            lista.add(new Objetivo(otro.getName().getString(), relativo, Math.hypot(dx, dz), distancia, skin));
+            detectados.put(otro.getUUID(),
+                    new Objetivo(otro.getName().getString(), relativo, Math.hypot(dx, dz), distancia, skin));
         }
+
+        if (System.currentTimeMillis() - LocalizatorBarClient.ultimaSincronizacion < 5000L) {
+            for (LocalizatorServer.EntradaJugador j : LocalizatorBarClient.jugadoresRemotos) {
+                if (j.uuid().equals(yo.getUUID()) || detectados.containsKey(j.uuid())) {
+                    continue;
+                }
+                double dx = j.x() - yo.getX();
+                double dy = j.y() - yo.getY();
+                double dz = j.z() - yo.getZ();
+                double distancia = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (distancia > cfg.radio) {
+                    continue;
+                }
+                double yawObjetivo = Math.toDegrees(Math.atan2(-dx, dz));
+                double relativo = Mth.wrapDegrees(yawObjetivo - yo.getYRot());
+                PlayerSkin skin = resolverSkinTab(mc, j.uuid());
+
+                detectados.put(j.uuid(),
+                        new Objetivo(j.nombre(), relativo, Math.hypot(dx, dz), distancia, skin));
+            }
+        }
+
+        lista.addAll(detectados.values());
         lista.sort(Comparator.comparingDouble(Objetivo::distancia));
         return lista;
+    }
+
+    private static PlayerSkin resolverSkinTab(Minecraft mc, UUID uuid) {
+        if (mc.getConnection() != null) {
+            PlayerInfo info = mc.getConnection().getPlayerInfo(uuid);
+            if (info != null) {
+                return info.getSkin();
+            }
+        }
+        return DefaultPlayerSkin.get(uuid);
     }
 
     public static int[] rectangulo(LocalizatorConfig cfg, int anchoPantalla, int altoPantalla) {
@@ -84,8 +118,8 @@ public final class HudRenderer {
                     ? mc.player.getSkin()
                     : DefaultPlayerSkin.get(UUID.randomUUID());
             objetivos = List.of(
-                    new Objetivo("Steve", 30, Math.min(20, cfg.radio * 0.9), 24, skinPropia),
-                    new Objetivo("Alex", -120, Math.min(45, cfg.radio * 0.9), 52, DefaultPlayerSkin.get(new UUID(0L, 1L))));
+                    new Objetivo("Steve", 28, Math.min(20, cfg.radio * 0.9), 24, skinPropia),
+                    new Objetivo("Alex", -65, Math.min(45, cfg.radio * 0.9), 52, DefaultPlayerSkin.get(new UUID(0L, 1L))));
         }
 
         if (cfg.modo == LocalizatorConfig.Modo.BARRA) {
@@ -113,7 +147,6 @@ public final class HudRenderer {
         int tenue = atenuar(cfg.colorBorde);
         g.fill(cx, y + 1, cx + 1, y + tam - 1, tenue);
         g.fill(x + 1, cy, x + tam - 1, cy + 1, tenue);
-
         g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFFFFFF);
         g.fill(cx, cy - 4, cx + 1, cy - 1, 0xFFFFFFFF);
 
@@ -145,32 +178,30 @@ public final class HudRenderer {
 
         g.fill(x, y, x + w, y + h, cfg.colorFondo);
         g.outline(x, y, w, h, cfg.colorBorde);
-        g.fill(cx, y, cx + 1, y + h, atenuar(cfg.colorBorde));
+        g.fill(cx, y + 1, cx + 1, y + h - 1, atenuar(cfg.colorBorde));
 
-        int tamCara = Math.max(8, h - 2);
-
+        int tamCara = Math.max(8, h - 4);
         int indice = 0;
+
         for (Objetivo o : objetivos) {
             boolean detras = Math.abs(o.relGrados()) > 90;
             double t = Math.clamp(o.relGrados() / 90.0, -1.0, 1.0);
-            int px = cx + (int) Math.round(t * (w / 2.0 - tamCara / 2.0 - 1));
+            int px = cx + (int) Math.round(t * (w / 2.0 - tamCara / 2.0 - 2));
 
             int caraX = px - tamCara / 2;
             int caraY = y + (h - tamCara) / 2;
 
             dibujarCaraSkin(g, o.skin(), caraX, caraY, tamCara);
-
-            if (detras) {
-                g.outline(caraX - 1, caraY - 1, tamCara + 2, tamCara + 2, atenuar(cfg.colorBorde));
-            }
+            g.outline(caraX - 1, caraY - 1, tamCara + 2, tamCara + 2,
+                    detras ? atenuar(cfg.colorBorde) : 0xCC000000);
 
             if (cfg.mostrarNombres) {
                 String texto = formatear(o);
                 int ancho = mc.font.width(texto);
                 int tx = Math.clamp(px - ancho / 2, 0, Math.max(0, anchoPantalla - ancho));
-                int ty = y + h + 2 + (indice % 2) * 10;
+                int ty = y + h + 3 + (indice % 2) * 10;
                 if (ty + 9 > altoPantalla) {
-                    ty = y - 11 - (indice % 2) * 10;
+                    ty = y - 12 - (indice % 2) * 10;
                 }
                 g.text(mc.font, texto, tx, ty, cfg.colorTexto, true);
             }
@@ -200,13 +231,11 @@ public final class HudRenderer {
             if (Math.abs(dy) >= radio - 1) {
                 g.fill(cx - mitadExterior, y, cx + mitadExterior + 1, y + 1, borde);
             } else {
-                int mitadInterior = (int) Math.round(
-                        Math.sqrt((double) (radio - 1) * (radio - 1) - (double) dy * dy));
+                int mitadInterior = (int) Math.round(Math.sqrt((double) (radio - 1) * (radio - 1) - (double) dy * dy));
                 mitadInterior = Math.min(mitadInterior, mitadExterior);
-                g.fill(cx - mitadInterior, y, cx + mitadInterior + 1, y + 1, relleno);
-                g.fill(cx - mitadExterior, y, cx - mitadInterior, y + 1, borde);
-                g.fill(cx + mitadInterior + 1, y, cx + mitadExterior + 1, y + 1, borde);
-            }
-        }
-    }
+                g.fill(cx - mitadInterior, y, cx + mitadInterior + 1, y + 1, relleno);g.fill(cx - mitadExterior, y, cx - mitadInterior, y + 1, borde);
+g.fill(cx + mitadInterior + 1, y, cx + mitadExterior + 1, y + 1, borde);
+}
+}
+}
 }
