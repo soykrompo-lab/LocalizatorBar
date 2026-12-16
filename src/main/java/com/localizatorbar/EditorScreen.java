@@ -5,29 +5,22 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 /**
  * Editor visual: arrastra el radar/barra con el ratón para moverlo y
  * redimensiónalo con la esquina inferior derecha (o con la rueda del ratón).
- * Se abre con la tecla J (configurable en Controles).
  */
 public class EditorScreen extends Screen {
 
-    /** Lo lee el HUD para no dibujarse dos veces mientras el editor está abierto. */
     public static boolean abierto = false;
-
-    /** Tamaño en píxeles del cuadradito de la esquina para redimensionar. */
     private static final int ASA = 8;
-
-    /** Cuántos píxeles cambia el tamaño por cada "clic" de la rueda del ratón. */
     private static final int PASO_RUEDA = 4;
 
     private enum Accion {NINGUNA, ARRASTRAR, REDIMENSIONAR}
 
     private final Screen padre;
     private Accion accion = Accion.NINGUNA;
-    private int desfaseX, desfaseY; // dónde agarraste el elemento respecto a su esquina
+    private int desfaseX, desfaseY;
 
     public EditorScreen(Screen padre) {
         super(Component.literal("LocalizatorBar - Editor"));
@@ -58,18 +51,15 @@ public class EditorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graficos, int ratonX, int ratonY, float delta) {
-        super.extractRenderState(graficos, ratonX, ratonY, delta);
+    public void extractRenderState(GuiGraphicsExtractor graficos) {
+        super.extractRenderState(graficos);
 
-        // Vista previa del elemento (con jugadores de ejemplo si no hay nadie cerca).
         HudRenderer.dibujar(graficos, this.minecraft, true);
 
-        // Marco amarillo y asa de redimensionado.
         int[] r = rectangulo();
         graficos.outline(r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, 0xFFFFFF00);
         graficos.fill(r[0] + r[2] - ASA, r[1] + r[3] - ASA, r[0] + r[2], r[1] + r[3], 0xFFFFFF00);
 
-        // Instrucciones.
         String ayuda = "Arrastra para mover  |  Esquina inferior derecha o rueda: cambiar tamaño";
         graficos.text(this.font, ayuda,
                 this.width / 2 - this.font.width(ayuda) / 2, this.height - 44, 0xFFFFFFFF, true);
@@ -82,10 +72,10 @@ public class EditorScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent evento, boolean dobleClic) {
         if (super.mouseClicked(evento, dobleClic)) {
-            return true; // se pulsó un botón
+            return true;
         }
         if (evento.button() != 0) {
-            return false; // solo botón izquierdo
+            return false;
         }
         int mx = (int) evento.x();
         int my = (int) evento.y();
@@ -119,9 +109,8 @@ public class EditorScreen extends Screen {
         boolean barra = cfg.modo == LocalizatorConfig.Modo.BARRA;
 
         if (accion == Accion.ARRASTRAR) {
-            // Mover: la nueva esquina es el ratón menos el desfase, sin salirse de la pantalla.
-            int nx = Mth.clamp(mx - desfaseX, 0, Math.max(0, this.width - r[2]));
-            int ny = Mth.clamp(my - desfaseY, 0, Math.max(0, this.height - r[3]));
+            int nx = Math.clamp(mx - desfaseX, 0, Math.max(0, this.width - r[2]));
+            int ny = Math.clamp(my - desfaseY, 0, Math.max(0, this.height - r[3]));
             if (barra) {
                 cfg.xBarra = nx;
                 cfg.yBarra = ny;
@@ -130,16 +119,15 @@ public class EditorScreen extends Screen {
                 cfg.yRadar = ny;
             }
         } else {
-            // Redimensionar: la esquina inferior derecha sigue al ratón.
             if (barra) {
-                cfg.anchoBarra = Mth.clamp(mx - r[0], LocalizatorConfig.ANCHO_BARRA_MIN, LocalizatorConfig.ANCHO_BARRA_MAX);
-                cfg.altoBarra = Mth.clamp(my - r[1], LocalizatorConfig.ALTO_BARRA_MIN, LocalizatorConfig.ALTO_BARRA_MAX);
+                cfg.anchoBarra = Math.clamp(mx - r[0], LocalizatorConfig.ANCHO_BARRA_MIN, LocalizatorConfig.ANCHO_BARRA_MAX);
+                cfg.altoBarra = Math.clamp(my - r[1], LocalizatorConfig.ALTO_BARRA_MIN, LocalizatorConfig.ALTO_BARRA_MAX);
                 if (cfg.xBarra < 0) {
-                    cfg.xBarra = r[0]; // deja de estar "centrada" para que no salte al cambiar el ancho
+                    cfg.xBarra = r[0];
                 }
             } else {
                 int lado = Math.max(mx - r[0], my - r[1]);
-                cfg.tamanoRadar = Mth.clamp(lado, LocalizatorConfig.TAM_RADAR_MIN, LocalizatorConfig.TAM_RADAR_MAX);
+                cfg.tamanoRadar = Math.clamp(lado, LocalizatorConfig.TAM_RADAR_MIN, LocalizatorConfig.TAM_RADAR_MAX);
             }
         }
         return true;
@@ -151,7 +139,6 @@ public class EditorScreen extends Screen {
         return super.mouseReleased(evento);
     }
 
-    /** La rueda del ratón sobre el elemento lo agranda o lo encoge. */
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
         int[] r = rectangulo();
@@ -159,10 +146,10 @@ public class EditorScreen extends Screen {
             LocalizatorConfig cfg = LocalizatorConfig.get();
             int cambio = scrollY > 0 ? PASO_RUEDA : -PASO_RUEDA;
             if (cfg.modo == LocalizatorConfig.Modo.BARRA) {
-                cfg.anchoBarra = Mth.clamp(cfg.anchoBarra + cambio * 2,
+                cfg.anchoBarra = Math.clamp(cfg.anchoBarra + cambio * 2,
                         LocalizatorConfig.ANCHO_BARRA_MIN, LocalizatorConfig.ANCHO_BARRA_MAX);
             } else {
-                cfg.tamanoRadar = Mth.clamp(cfg.tamanoRadar + cambio,
+                cfg.tamanoRadar = Math.clamp(cfg.tamanoRadar + cambio,
                         LocalizatorConfig.TAM_RADAR_MIN, LocalizatorConfig.TAM_RADAR_MAX);
             }
             return true;
@@ -170,7 +157,6 @@ public class EditorScreen extends Screen {
         return super.mouseScrolled(mx, my, scrollX, scrollY);
     }
 
-    /** Rectángulo actual {x, y, ancho, alto} del elemento en pantalla. */
     private int[] rectangulo() {
         return HudRenderer.rectangulo(LocalizatorConfig.get(), this.width, this.height);
     }
