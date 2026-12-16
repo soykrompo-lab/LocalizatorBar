@@ -15,10 +15,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Escanea jugadores cercanos y dibuja el radar o la barra direccional
- * mostrando la cara de la skin del jugador (compatible con SkinsRestorer).
- */
 public final class HudRenderer {
 
     private HudRenderer() {
@@ -26,10 +22,6 @@ public final class HudRenderer {
 
     public record Objetivo(String nombre, double relGrados, double horizontal, double distancia, PlayerSkin skin) {
     }
-
-    // ------------------------------------------------------------------
-    // ESCANEO
-    // ------------------------------------------------------------------
 
     public static List<Objetivo> escanear(Minecraft mc, LocalizatorConfig cfg) {
         List<Objetivo> lista = new ArrayList<>();
@@ -52,7 +44,6 @@ public final class HudRenderer {
             double yawObjetivo = Math.toDegrees(Math.atan2(-dx, dz));
             double relativo = Mth.wrapDegrees(yawObjetivo - yo.getYRot());
 
-            // Obtiene la skin cargada actualmente en el cliente (incluye SkinsRestorer)
             PlayerSkin skin = (otro instanceof AbstractClientPlayer acp)
                     ? acp.getSkin()
                     : DefaultPlayerSkin.get(otro.getUUID());
@@ -62,10 +53,6 @@ public final class HudRenderer {
         lista.sort(Comparator.comparingDouble(Objetivo::distancia));
         return lista;
     }
-
-    // ------------------------------------------------------------------
-    // GEOMETRÍA
-    // ------------------------------------------------------------------
 
     public static int[] rectangulo(LocalizatorConfig cfg, int anchoPantalla, int altoPantalla) {
         int w, h, x, y;
@@ -84,10 +71,6 @@ public final class HudRenderer {
         y = Math.clamp(y, 0, Math.max(0, altoPantalla - h));
         return new int[]{x, y, w, h};
     }
-
-    // ------------------------------------------------------------------
-    // DIBUJO
-    // ------------------------------------------------------------------
 
     public static void dibujar(GuiGraphicsExtractor g, Minecraft mc, boolean vistaPrevia) {
         LocalizatorConfig cfg = LocalizatorConfig.get();
@@ -155,9 +138,6 @@ public final class HudRenderer {
         }
     }
 
-    /**
-     * Barra direccional: dibuja la cara frontal de la skin de cada jugador.
-     */
     private static void dibujarBarra(GuiGraphicsExtractor g, Minecraft mc, LocalizatorConfig cfg,
                                      int[] r, List<Objetivo> objetivos, int anchoPantalla, int altoPantalla) {
         int x = r[0], y = r[1], w = r[2], h = r[3];
@@ -198,21 +178,11 @@ public final class HudRenderer {
         }
     }
 
-    /**
-     * Dibuja la parte frontal de la cabeza de la skin (cara base + capa exterior/sombrero)
-     * escalada al tamaño deseado usando GuiPipeline.TEXTURED de Minecraft 26.4.
-     */
     private static void dibujarCaraSkin(GuiGraphicsExtractor g, PlayerSkin skin, int x, int y, int tamano) {
         Identifier textura = skin.body().texturePath();
-        // Capa base de la cara (u=8, v=8, 8x8 en textura 64x64)
         g.blit(GuiPipeline.TEXTURED, textura, x, y, 8.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
-        // Capa exterior / sombrero / pelo (u=40, v=8, 8x8 en textura 64x64)
         g.blit(GuiPipeline.TEXTURED, textura, x, y, 40.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
     }
-
-    // ------------------------------------------------------------------
-    // UTILIDADES
-    // ------------------------------------------------------------------
 
     private static String formatear(Objetivo o) {
         return o.nombre() + " (" + Math.round(o.distancia()) + "m)";
@@ -235,6 +205,8 @@ public final class HudRenderer {
                 mitadInterior = Math.min(mitadInterior, mitadExterior);
                 g.fill(cx - mitadInterior, y, cx + mitadInterior + 1, y + 1, relleno);
                 g.fill(cx - mitadExterior, y, cx - mitadInterior, y + 1, borde);
-
-
-
+                g.fill(cx + mitadInterior + 1, y, cx + mitadExterior + 1, y + 1, borde);
+            }
+        }
+    }
+}
