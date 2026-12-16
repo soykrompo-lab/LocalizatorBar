@@ -34,11 +34,11 @@ public class LocalizatorBarClient implements ClientModInitializer {
 
         // ---- TECLAS: cambia aquí las teclas por defecto ----
         teclaActivar = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key." + MOD_ID + ".toggle", InputConstants.Type.KEYSYM, InputConstants.KEY_R, categoria));
+                "key." + MOD_ID + ".toggle", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, categoria));
         teclaAjustes = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key." + MOD_ID + ".settings", InputConstants.Type.KEYSYM, InputConstants.KEY_K, categoria));
+                "key." + MOD_ID + ".settings", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, categoria));
         teclaEditor = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key." + MOD_ID + ".editor", InputConstants.Type.KEYSYM, InputConstants.KEY_J, categoria));
+                "key." + MOD_ID + ".editor", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, categoria));
 
         // Se comprueban las teclas una vez por tick del cliente.
         ClientTickEvents.END_CLIENT_TICK.register(cliente -> {
@@ -55,17 +55,17 @@ public class LocalizatorBarClient implements ClientModInitializer {
             }
         });
 
-        // HUD: se dibuja justo antes del chat.
+        // HUD: se dibuja justo antes del chat (en 26.4 solo recibe GuiGraphicsExtractor).
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(MOD_ID, "radar"),
-                (graficos, tick) -> {
+                (graficos) -> {
                     Minecraft mc = Minecraft.getInstance();
                     LocalizatorConfig cfg = LocalizatorConfig.get();
                     if (!cfg.activo || mc.player == null || mc.level == null) {
                         return;
                     }
-                    if (mc.options.hideGui) {
+                    if (mc.gui.hud().isHidden()) {
                         return; // respeta F1 (ocultar interfaz)
                     }
                     if (EditorScreen.abierto) {
@@ -75,11 +75,7 @@ public class LocalizatorBarClient implements ClientModInitializer {
                 });
     }
 
-    /**
-     * Abre una pantalla. Está aislado en un único método por si Mojang vuelve a
-     * mover setScreen: en 26.2+ vive en Minecraft#gui; si en tu versión da error,
-     * cambia esta línea por  Minecraft.getInstance().setScreen(pantalla);
-     */
+    /** Abre una pantalla en Minecraft 26.4. */
     public static void abrir(Screen pantalla) {
         Minecraft.getInstance().gui.setScreen(pantalla);
     }
