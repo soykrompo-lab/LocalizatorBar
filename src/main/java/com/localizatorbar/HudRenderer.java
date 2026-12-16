@@ -2,6 +2,7 @@ package com.localizatorbar;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
@@ -199,14 +200,14 @@ public final class HudRenderer {
 
     /**
      * Dibuja la parte frontal de la cabeza de la skin (cara base + capa exterior/sombrero)
-     * escalada al tamaño deseado.
+     * escalada al tamaño deseado usando GuiPipeline.TEXTURED de Minecraft 26.4.
      */
     private static void dibujarCaraSkin(GuiGraphicsExtractor g, PlayerSkin skin, int x, int y, int tamano) {
         Identifier textura = skin.body().texturePath();
         // Capa base de la cara (u=8, v=8, 8x8 en textura 64x64)
-        g.blit(textura, x, y, 8.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
+        g.blit(GuiPipeline.TEXTURED, textura, x, y, 8.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
         // Capa exterior / sombrero / pelo (u=40, v=8, 8x8 en textura 64x64)
-        g.blit(textura, x, y, 40.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
+        g.blit(GuiPipeline.TEXTURED, textura, x, y, 40.0F, 8.0F, tamano, tamano, 8, 8, 64, 64);
     }
 
     // ------------------------------------------------------------------
@@ -234,10 +235,6 @@ public final class HudRenderer {
                 mitadInterior = Math.min(mitadInterior, mitadExterior);
                 g.fill(cx - mitadInterior, y, cx + mitadInterior + 1, y + 1, relleno);
                 g.fill(cx - mitadExterior, y, cx - mitadInterior, y + 1, borde);
-                g.fill(cx + mitadInterior + 1, y, cx + mitadExterior + 1, y + 1, borde);
-            }
-        }
-    }
-}
+
 
 
